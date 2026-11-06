@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  DollarSign,
+  IndianRupee,
   FileText,
   Clock,
   AlertCircle,
@@ -250,7 +250,7 @@ const Billing = () => {
           className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-6"
         >
           {[
-            { label: "Total Revenue", value: `₹${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, text: "text-emerald-600" },
+            { label: "Total Revenue", value: `₹${stats.totalRevenue.toLocaleString()}`, icon: IndianRupee, text: "text-emerald-600" },
             { label: "Total Invoices", value: stats.totalBills, icon: FileText, text: "text-teal-600" },
             { label: "Pending Amount", value: `₹${stats.pendingPayments.toLocaleString()}`, icon: Clock, text: "text-amber-600" },
             { label: "Unpaid Invoices", value: stats.unpaidBills, icon: AlertCircle, text: "text-rose-600" },
