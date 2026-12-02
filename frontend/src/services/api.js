@@ -2,7 +2,9 @@ import axios from "axios";
 
 // Base API Axios Configuration Instance
 const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL || "https://hospital-management-system-mf37.onrender.com") + "/api",
+  baseURL:
+    (import.meta.env.VITE_API_BASE_URL ||
+      "https://hospital-management-system-mf37.onrender.com") + "/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -13,9 +15,11 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -30,10 +34,12 @@ api.interceptors.response.use(
       localStorage.removeItem("user");
       localStorage.removeItem("userRole");
 
-      if (window.location.pathname !== "/login") {
+      const publicPaths = ["/", "/login", "/register"];
+      if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = "/login";
       }
     }
+
     return Promise.reject(error);
   }
 );
@@ -61,20 +67,24 @@ export const adminAPI = {
   createAppointment: (data) => api.post("/admin/appointments", data),
   updateAppointment: (id, data) => api.put(`/admin/appointments/${id}`, data),
   deleteAppointment: (id) => api.delete(`/admin/appointments/${id}`),
-  updateStatus: (id, status) => api.patch(`/admin/appointments/${id}/status`, { status }),
+  updateStatus: (id, status) =>
+    api.patch(`/admin/appointments/${id}/status`, { status }),
 
   getInvoices: (params) => api.get("/admin/invoices", { params }),
   getInvoice: (id) => api.get(`/admin/invoices/${id}`),
   createInvoice: (data) => api.post("/admin/invoices", data),
   updateInvoice: (id, data) => api.put(`/admin/invoices/${id}`, data),
   deleteInvoice: (id) => api.delete(`/admin/invoices/${id}`),
-  updateInvoiceStatus: (id, data) => api.patch(`/admin/invoices/${id}/status`, data),
+  updateInvoiceStatus: (id, data) =>
+    api.patch(`/admin/invoices/${id}/status`, data),
 
-  getSupportMessages: (params) => api.get("/admin/support-messages", { params }),
+  getSupportMessages: (params) =>
+    api.get("/admin/support-messages", { params }),
   getSupportMessage: (id) => api.get(`/admin/support-messages/${id}`),
   updateSupportMessageStatus: (id, status) =>
     api.patch(`/admin/support-messages/${id}/status`, { status }),
-  deleteSupportMessage: (id) => api.delete(`/admin/support-messages/${id}`),
+  deleteSupportMessage: (id) =>
+    api.delete(`/admin/support-messages/${id}`),
 
   getReports: () => api.get("/admin/reports"),
   generateReport: (data) => api.post("/admin/reports/generate", data),
@@ -85,8 +95,10 @@ export const adminAPI = {
   changePassword: (data) => api.put("/admin/settings/password", data),
 
   getNotifications: () => api.get("/admin/notifications"),
-  markAllNotificationsRead: () => api.patch("/admin/notifications/mark-all-read"),
-  markNotificationRead: (id) => api.patch(`/admin/notifications/${id}/read`),
+  markAllNotificationsRead: () =>
+    api.patch("/admin/notifications/mark-all-read"),
+  markNotificationRead: (id) =>
+    api.patch(`/admin/notifications/${id}/read`),
 
   getAppointmentTrend: () => api.get("/analytics/appointment-trend"),
   getPatientRegistration: () => api.get("/analytics/patient-registration"),
@@ -97,7 +109,8 @@ export const adminAPI = {
   getAuditLogs: (params) => api.get("/audit-logs", { params }),
   getAuditLog: (id) => api.get(`/audit-logs/${id}`),
   getAuditLogStats: () => api.get("/audit-logs/stats"),
-  cleanupAuditLogs: (days) => api.delete(`/audit-logs/cleanup?days=${days}`),
+  cleanupAuditLogs: (days) =>
+    api.delete(`/audit-logs/cleanup?days=${days}`),
 };
 
 // Patient Portal API Collection
@@ -106,25 +119,43 @@ export const patientAPI = {
   getProfile: () => api.get("/patients/profile"),
   updateProfile: (data) => api.put("/patients/profile", data),
 
-  getDoctors: (params) => api.get("/doctors", { params }),
-  getDoctor: (id) => api.get(`/doctors/${id}`),
+  getDoctors: (params) => api.get("/patients/doctors", { params }),
+  getDoctor: (id) => api.get(`/patients/doctors/${id}`),
 
-  getAppointments: (params) => api.get("/patients/appointments", { params }),
+  getAppointments: (params) =>
+    api.get("/patients/appointments", { params }),
   bookAppointment: (data) => api.post("/patients/appointments", data),
   getAppointment: (id) => api.get(`/patients/appointments/${id}`),
-  cancelAppointment: (id) => api.put(`/patients/appointments/${id}/cancel`),
-  rateDoctor: (id, rating) => api.put(`/patients/appointments/${id}/rating`, { rating }),
+  cancelAppointment: (id) =>
+    api.put(`/patients/appointments/${id}/cancel`),
+
+  // Existing appointment rating
+  rateDoctor: (id, rating) =>
+    api.put(`/patients/appointments/${id}/rating`, { rating }),
+
+  // Patient's single hospital review
+  getMyReview: () => api.get("/patients/reviews/me"),
+  saveOrUpdateReview: (data) =>
+    api.put("/patients/reviews", data),
 
   getMedicalHistory: () => api.get("/patients/medical-history"),
-  addMedicalHistory: (data) => api.post("/patients/medical-history", data),
+  addMedicalHistory: (data) =>
+    api.post("/patients/medical-history", data),
   getMedications: () => api.get("/patients/medications"),
   getHealthMetrics: () => api.get("/patients/health-metrics"),
   getEmergencyContacts: () => api.get("/patients/emergency-contacts"),
 
-  sendSupportMessage: (data) => api.post("/patients/support", data),
+  sendSupportMessage: (data) =>
+    api.post("/patients/support", data),
+
   getMyInvoices: () => api.get("/invoices/my"),
   getInvoiceSummary: () => api.get("/invoices/my/summary"),
   getInvoice: (id) => api.get(`/invoices/my/${id}`),
+};
+
+// Public Hospital Reviews API Collection
+export const reviewAPI = {
+  getAllReviews: () => api.get("/reviews"),
 };
 
 export default api;

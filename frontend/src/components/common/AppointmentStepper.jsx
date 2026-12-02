@@ -41,11 +41,11 @@ const AppointmentStepper = ({ status = 'pending' }) => {
   // Early return for cancelled appointments
   if (normalizedStatus === 'cancelled') {
     return (
-      <div className="flex items-center gap-3 p-4 bg-red-50 rounded-2xl border border-red-200">
-        <XCircle className="w-8 h-8 text-red-500 flex-shrink-0" />
-        <div>
-          <p className="font-bold text-red-700">Appointment Cancelled</p>
-          <p className="text-sm text-red-600">This appointment has been cancelled</p>
+      <div className="flex items-center gap-3 p-3.5 sm:p-4 bg-red-50 rounded-2xl border border-red-200 hover:border-red-300 hover:shadow-md transition-all duration-300">
+        <XCircle className="w-7 h-7 sm:w-8 sm:h-8 text-red-500 flex-shrink-0" />
+        <div className="min-w-0">
+          <p className="text-sm sm:text-base font-bold text-red-700">Appointment Cancelled</p>
+          <p className="text-xs sm:text-sm text-red-600">This appointment has been cancelled</p>
         </div>
       </div>
     );
@@ -56,10 +56,10 @@ const AppointmentStepper = ({ status = 'pending' }) => {
   const StatusIcon = currentConfig.icon;
 
   return (
-    <div className="w-full p-4 bg-slate-50 rounded-2xl">
+    <div className="w-full p-3.5 sm:p-5 bg-slate-50 rounded-2xl border border-slate-100 hover:border-teal-300 hover:shadow-md transition-all duration-300">
       {/* Progress Track Line and Step Nodes */}
-      <div className="flex items-center justify-between relative">
-        <div className="absolute top-5 left-0 right-0 h-0.5 bg-slate-200">
+      <div className="flex items-start justify-between relative px-1 sm:px-2">
+        <div className="absolute top-4 sm:top-5 left-6 right-6 sm:left-8 sm:right-8 h-0.5 bg-slate-200">
           <div 
             className="h-full bg-teal-500 transition-all duration-500"
             style={{ width: `${(currentStepIndex / (STEPS.length - 1)) * 100}%` }}
@@ -71,20 +71,25 @@ const AppointmentStepper = ({ status = 'pending' }) => {
           const isCurrent = index === currentStepIndex;
 
           return (
-            <div key={step.key} className="flex flex-col items-center relative z-10">
+            <div key={step.key} className="group flex flex-col items-center relative z-10 min-w-[64px] sm:min-w-[80px]">
               <motion.div
                 initial={{ scale: 0.8 }}
                 animate={{ scale: isActive ? 1 : 0.9 }}
-                className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                whileHover={{ scale: 1.08 }}
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
                   isActive
                     ? 'bg-teal-500 border-teal-500 text-white shadow-lg shadow-teal-500/30'
-                    : 'bg-white border-slate-300 text-slate-400'
+                    : 'bg-white border-slate-300 text-slate-400 group-hover:border-teal-400'
                 }`}
               >
-                {isActive ? <CheckCircle className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
+                {isActive ? (
+                  <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+                ) : (
+                  <Circle className="w-4 h-4 sm:w-5 sm:h-5" />
+                )}
               </motion.div>
 
-              <span className={`text-xs font-medium mt-2 ${isActive ? 'text-teal-700' : 'text-slate-400'}`}>
+              <span className={`text-[11px] sm:text-xs font-medium mt-2 text-center ${isActive ? 'text-teal-700' : 'text-slate-400'}`}>
                 {step.label}
               </span>
 
@@ -103,11 +108,11 @@ const AppointmentStepper = ({ status = 'pending' }) => {
       </div>
 
       {/* Active Status Context Box */}
-      <div className="mt-6 p-3 bg-white rounded-xl border border-slate-100 flex items-center gap-3">
-        <StatusIcon className={`w-5 h-5 flex-shrink-0 ${currentConfig.color}`} />
-        <div>
-          <p className="text-sm font-semibold text-slate-900">{currentConfig.title}</p>
-          <p className="text-xs text-slate-400">{currentConfig.description}</p>
+      <div className="mt-4 sm:mt-6 p-3 sm:p-3.5 bg-white rounded-xl border border-slate-100 hover:border-teal-200 hover:shadow-sm transition-all duration-200 flex items-start sm:items-center gap-3">
+        <StatusIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 sm:mt-0 ${currentConfig.color}`} />
+        <div className="min-w-0">
+          <p className="text-xs sm:text-sm font-semibold text-slate-900">{currentConfig.title}</p>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">{currentConfig.description}</p>
         </div>
       </div>
     </div>

@@ -7,7 +7,6 @@ const Footer = () => {
     <footer className="w-full bg-slate-900 text-slate-300 pt-10 pb-6 border-t border-slate-800 font-sans mt-auto">
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-          
           {/* Brand Identity & Summary */}
           <div className="space-y-3">
             <Link to="/" className="flex items-center gap-3 group w-fit">
@@ -29,7 +28,8 @@ const Footer = () => {
             </Link>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Integrated healthcare platform for booking doctor consultations, managing patient records, and scheduling appointments seamlessly.
+              Integrated healthcare platform for booking doctor consultations,
+              managing patient records, and scheduling appointments seamlessly.
             </p>
           </div>
 
@@ -40,27 +40,42 @@ const Footer = () => {
             </h3>
             <ul className="space-y-2 text-xs font-medium">
               <li>
-                <Link to="/" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  to="/"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Home
                 </Link>
               </li>
               <li>
-                <Link to="/patient/doctors" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  to="/patient/doctors"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Find Doctors
                 </Link>
               </li>
               <li>
-                <Link to="/patient/appointments" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  to="/patient/book-appointment"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Book Appointment
                 </Link>
               </li>
               <li>
-                <Link to="/login" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  to="/login"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Portal Login
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  to="/register"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Patient Registration
                 </Link>
               </li>
@@ -74,18 +89,27 @@ const Footer = () => {
             </h3>
             <ul className="space-y-2.5 text-xs">
               <li className="flex items-start gap-2.5 text-slate-400">
-                <MapPin className="text-emerald-400 mt-0.5 shrink-0" size={15} />
+                <MapPin
+                  className="text-emerald-400 mt-0.5 shrink-0"
+                  size={15}
+                />
                 <span>Nagpur, Hingna Road, 441110</span>
               </li>
               <li className="flex items-center gap-2.5 text-slate-400">
                 <Phone className="text-emerald-400 shrink-0" size={14} />
-                <a href="tel:+18001234567" className="hover:text-emerald-400 transition-colors">
+                <a
+                  href="tel:+917499177681"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   +91 7499177681
                 </a>
               </li>
               <li className="flex items-center gap-2.5 text-slate-400">
                 <Mail className="text-emerald-400 shrink-0" size={14} />
-                <a href="mailto:support@medicare-hms.com" className="hover:text-emerald-400 transition-colors">
+                <a
+                  href="mailto:support@medicare-hms.com"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   swejaltembhare044@gmail.com
                 </a>
               </li>

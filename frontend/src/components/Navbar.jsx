@@ -54,7 +54,6 @@ const Navbar = () => {
     <nav className="w-full bg-white border-b border-slate-200 sticky top-0 z-50 shadow-2xs font-sans">
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         <div className="flex items-center justify-between h-16">
-          
           {/* Brand Logo Banner */}
           <div className="flex items-center">
             <Link to="/" className="flex items-center gap-3 group">
@@ -78,6 +77,13 @@ const Navbar = () => {
 
           {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center space-x-2 lg:space-x-4">
+            <Link
+            to="/"
+            className="text-slate-700 hover:text-emerald-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors"
+          >
+            Home
+          </Link>
+
             {isAuthenticated ? (
               <>
                 <Link
@@ -155,7 +161,11 @@ const Navbar = () => {
               className="text-slate-700 hover:text-emerald-700 p-2 rounded-xl focus:outline-none cursor-pointer"
               aria-label="Toggle menu"
             >
-              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMenuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
             </button>
           </div>
         </div>
@@ -165,6 +175,13 @@ const Navbar = () => {
       {isMenuOpen && (
         <div className="md:hidden bg-white border-b border-slate-200 shadow-md">
           <div className="px-4 pt-2 pb-4 space-y-1 font-medium">
+            <Link
+  to="/"
+  onClick={() => setIsMenuOpen(false)}
+  className="block px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+>
+  Home
+</Link>
             {isAuthenticated ? (
               <>
                 <Link

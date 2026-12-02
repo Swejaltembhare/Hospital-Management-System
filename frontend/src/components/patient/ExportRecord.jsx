@@ -47,37 +47,37 @@ const ExportRecord = ({ patientId }) => {
   };
 
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
       {/* PDF Export Download Action Button */}
       <motion.button
-        whileHover={{ scale: 1.02 }}
+        whileHover={{ y: -2, scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={() => handleExport('pdf')}
         disabled={loading.pdf}
-        className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-red-600/20 disabled:opacity-50 cursor-pointer"
+        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 shadow-md hover:shadow-xl shadow-red-600/20 hover:shadow-red-600/30 disabled:opacity-50 cursor-pointer"
       >
         {loading.pdf ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
         ) : (
-          <FileText className="w-4 h-4" />
+          <FileText className="w-4 h-4 shrink-0" />
         )}
-        {loading.pdf ? 'Exporting...' : 'Export PDF'}
+        <span>{loading.pdf ? 'Exporting...' : 'Export PDF'}</span>
       </motion.button>
 
       {/* JSON Export Download Action Button */}
       <motion.button
-        whileHover={{ scale: 1.02 }}
+        whileHover={{ y: -2, scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={() => handleExport('json')}
         disabled={loading.json}
-        className="flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-teal-600/20 disabled:opacity-50 cursor-pointer"
+        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 shadow-md hover:shadow-xl shadow-teal-600/20 hover:shadow-teal-600/30 disabled:opacity-50 cursor-pointer"
       >
         {loading.json ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
         ) : (
-          <FileJson className="w-4 h-4" />
+          <FileJson className="w-4 h-4 shrink-0" />
         )}
-        {loading.json ? 'Exporting...' : 'Export JSON'}
+        <span>{loading.json ? 'Exporting...' : 'Export JSON'}</span>
       </motion.button>
     </div>
   );

@@ -106,16 +106,15 @@ const Appointments = () => {
   if (loading) return <AppointmentsSkeleton />;
 
   return (
-    <div className="w-full min-h-screen bg-slate-50/60 pb-12 font-sans">
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 space-y-6">
+    <div className="w-full min-h-screen bg-slate-50/60 pb-8 sm:pb-12 font-sans overflow-x-hidden">
+      <div className="w-full max-w-[1920px] mx-auto px-3.5 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-6 space-y-5 sm:space-y-6">
         
         {/* Appointments Management Hero Banner */}
-        <div className="w-full bg-emerald-700 text-white rounded-3xl p-6 sm:p-8 shadow-md relative overflow-hidden">
+        <div className="w-full bg-emerald-700 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-md hover:shadow-xl transition-shadow duration-300 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5">
-                <Calendar className="w-7 h-7 text-emerald-200" />
-                Appointments Management
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight flex items-center gap-2.5">
+                <span>Appointments Management</span>
               </h1>
               <p className="text-emerald-100 text-xs sm:text-sm mt-1.5 font-medium">
                 Manage and track patient scheduling, consultations, and statuses.
@@ -125,13 +124,13 @@ const Appointments = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={fetchAppointments}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 backdrop-blur-sm transition-all duration-300 font-bold text-xs sm:text-sm cursor-pointer whitespace-nowrap self-start sm:self-auto"
+              className="w-full sm:w-auto justify-center bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 sm:px-5 py-2.5 rounded-xl flex items-center gap-2 backdrop-blur-sm transition-all duration-300 font-bold text-xs sm:text-sm cursor-pointer whitespace-nowrap"
             >
-              <RefreshCw size={14} />
+              <RefreshCw size={14} className="shrink-0" />
               <span>Refresh List</span>
             </motion.button>
           </div>
-          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-xl pointer-events-none" />
+          <div className="absolute -right-10 -bottom-10 w-40 sm:w-48 h-40 sm:h-48 bg-white/10 rounded-full blur-xl pointer-events-none" />
         </div>
 
         {/* Dynamic Status Metrics Counter Grid */}
@@ -139,7 +138,7 @@ const Appointments = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 lg:gap-6"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6"
         >
           {stats.map((stat, i) => (
             <motion.div
@@ -148,13 +147,13 @@ const Appointments = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.03 }}
               whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 hover:border-emerald-300 shadow-sm hover:shadow-lg transition-all duration-300 flex items-center justify-between min-w-0"
             >
-              <div>
-                <p className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">{stat.label}</p>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-400 group-hover:text-slate-600 transition-colors uppercase tracking-wider truncate">{stat.label}</p>
                 <p className={`text-xl sm:text-2xl font-bold ${stat.text} mt-1`}>{stat.value}</p>
               </div>
-              <div className={`w-3 h-3 rounded-full ${stat.color}`}></div>
+              <div className={`w-3 h-3 rounded-full shrink-0 group-hover:scale-125 transition-transform ${stat.color}`}></div>
             </motion.div>
           ))}
         </motion.div>
@@ -164,23 +163,23 @@ const Appointments = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 flex flex-col sm:flex-row gap-3"
+          className="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm hover:shadow-md border border-slate-100 hover:border-emerald-200 transition-all duration-300 flex flex-col sm:flex-row gap-3"
         >
-          <div className="flex-1 relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <div className="flex-1 relative min-w-0">
+            <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
               type="text"
               placeholder="Search by patient, doctor, or department..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm placeholder:text-slate-400 transition-all"
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              className="w-full pl-10 sm:pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 hover:border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-xs sm:text-sm placeholder:text-slate-400 transition-all"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm font-medium text-slate-700 cursor-pointer min-w-[140px]"
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              className="flex-1 sm:flex-initial px-3.5 sm:px-4 py-2.5 bg-slate-50 border border-slate-200 hover:border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-xs sm:text-sm font-medium text-slate-700 cursor-pointer sm:min-w-[145px] transition-all"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -188,7 +187,11 @@ const Appointments = () => {
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
             </select>
-            <button className="p-3 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100 transition-colors text-slate-500 cursor-pointer">
+            <button
+              type="button"
+              className="p-2.5 sm:p-3 bg-slate-50 border border-slate-200 hover:border-emerald-300 rounded-xl hover:bg-emerald-50 transition-colors text-slate-500 hover:text-emerald-700 cursor-pointer shrink-0"
+              aria-label="Filter options"
+            >
               <Filter size={18} />
             </button>
           </div>
@@ -199,18 +202,18 @@ const Appointments = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
-          className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+          className="bg-white rounded-2xl shadow-sm hover:shadow-lg border border-slate-100 hover:border-emerald-200 transition-all duration-300 overflow-hidden"
         >
           <div className="overflow-x-auto">
             <table className="w-full divide-y divide-slate-200/60">
               <thead className="bg-slate-50/50">
                 <tr>
-                  <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Patient</th>
+                  <th className="px-3.5 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Patient</th>
                   <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider hidden sm:table-cell">Doctor</th>
                   <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider hidden md:table-cell">Department</th>
                   <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider hidden lg:table-cell">Schedule</th>
-                  <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
-                  <th className="px-4 sm:px-6 py-3.5 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Actions</th>
+                  <th className="px-3.5 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
+                  <th className="px-3.5 sm:px-6 py-3.5 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-100">
@@ -224,14 +227,18 @@ const Appointments = () => {
                       whileHover={{ backgroundColor: "rgba(16, 185, 129, 0.04)", transition: { duration: 0.2 } }}
                       className="hover:shadow-sm transition-all duration-200"
                     >
-                      <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold flex items-center justify-center flex-shrink-0 shadow-xs">
+                      <td className="px-3.5 sm:px-6 py-3.5">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold flex items-center justify-center flex-shrink-0 shadow-xs">
                             {app.patientName.charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">{app.patientName}</p>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate max-w-[130px] sm:max-w-none">{app.patientName}</p>
                             <p className="text-xs text-slate-500 truncate hidden sm:block">{app.patientEmail}</p>
+                            {/* Mobile compact summary for hidden columns */}
+                            <p className="text-[11px] text-slate-500 truncate sm:hidden mt-0.5">
+                              {app.doctorName} • {new Date(app.date).toLocaleDateString()}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -247,14 +254,14 @@ const Appointments = () => {
                         <p className="text-xs sm:text-sm font-medium text-slate-800">{new Date(app.date).toLocaleDateString()}</p>
                         <p className="text-xs text-slate-400">{app.timeSlot}</p>
                       </td>
-                      <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border ${getStatusBadge(app.status)}`}>
+                      <td className="px-3.5 sm:px-6 py-3.5 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-full border ${getStatusBadge(app.status)}`}>
                           {getStatusIcon(app.status)}
                           <span className="capitalize">{app.status}</span>
                         </span>
                       </td>
-                      <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="px-3.5 sm:px-6 py-3.5 whitespace-nowrap text-right">
+                        <div className="flex items-center justify-end gap-1 sm:gap-1.5">
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
@@ -315,7 +322,7 @@ const Appointments = () => {
 
           {/* Table Pagination */}
           {filtered.length > 0 && (
-            <div className="px-4 sm:px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-xs sm:text-sm text-slate-500">
                 Showing {paginated.length} of {filtered.length} records
               </p>
@@ -325,7 +332,7 @@ const Appointments = () => {
                   whileTap={{ scale: 0.95 }}
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  className="p-1.5 sm:p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 border border-slate-200 rounded-lg hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                 </motion.button>
@@ -335,7 +342,7 @@ const Appointments = () => {
                   whileTap={{ scale: 0.95 }}
                   disabled={currentPage === totalPages || totalPages === 0}
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                  className="p-1.5 sm:p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 border border-slate-200 rounded-lg hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
                 >
                   <ChevronRight size={14} />
                 </motion.button>
@@ -352,40 +359,40 @@ const Appointments = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-3.5 sm:p-4"
             onClick={() => setShowDetailsModal(false)}
           >
             <motion.div
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4"
+              className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                <h3 className="text-lg font-bold text-slate-900">Appointment Overview</h3>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900">Appointment Overview</h3>
                 <button onClick={() => setShowDetailsModal(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer">
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
                   <span className="text-slate-400 font-medium text-xs">Patient</span>
-                  <p className="font-bold text-slate-800 mt-0.5">{selectedAppointment.patientName}</p>
-                  <p className="text-xs text-slate-500 truncate">{selectedAppointment.patientEmail}</p>
+                  <p className="font-bold text-slate-800 mt-0.5 break-words">{selectedAppointment.patientName}</p>
+                  <p className="text-xs text-slate-500 break-all">{selectedAppointment.patientEmail}</p>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
                   <span className="text-slate-400 font-medium text-xs">Doctor</span>
-                  <p className="font-bold text-slate-800 mt-0.5">{selectedAppointment.doctorName}</p>
+                  <p className="font-bold text-slate-800 mt-0.5 break-words">{selectedAppointment.doctorName}</p>
                   <p className="text-xs text-slate-500">{selectedAppointment.department || 'General'}</p>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
                   <span className="text-slate-400 font-medium text-xs">Date & Time</span>
                   <p className="font-bold text-slate-800 mt-0.5">{new Date(selectedAppointment.date).toLocaleDateString()}</p>
                   <p className="text-xs text-slate-500">{selectedAppointment.timeSlot}</p>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
                   <span className="text-slate-400 font-medium text-xs">Current Status</span>
                   <div className="mt-1">
                     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full border ${getStatusBadge(selectedAppointment.status)}`}>
@@ -399,7 +406,7 @@ const Appointments = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setShowDetailsModal(false)}
-                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-sm transition-colors shadow-sm cursor-pointer"
+                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm transition-colors shadow-sm cursor-pointer"
               >
                 Dismiss
               </motion.button>
@@ -412,9 +419,9 @@ const Appointments = () => {
 };
 
 const AppointmentsSkeleton = () => (
-  <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-pulse">
-    <div className="h-32 bg-slate-200 rounded-3xl" />
-    <div className="grid grid-cols-5 gap-3 sm:gap-4 lg:gap-6">
+  <div className="w-full px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-pulse">
+    <div className="h-28 sm:h-32 bg-slate-200 rounded-2xl sm:rounded-3xl" />
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6">
       {[...Array(5)].map((_, i) => <div key={i} className="h-20 bg-slate-200 rounded-2xl" />)}
     </div>
     <div className="h-64 bg-slate-200 rounded-2xl" />

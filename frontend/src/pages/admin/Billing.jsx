@@ -222,7 +222,6 @@ const Billing = () => {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5">
-                <FileText className="w-7 h-7 text-emerald-200" />
                 Billing & Invoices
               </h1>
               <p className="text-emerald-100 text-xs sm:text-sm mt-1.5 font-medium">

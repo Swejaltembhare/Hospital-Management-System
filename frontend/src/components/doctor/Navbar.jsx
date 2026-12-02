@@ -87,7 +87,7 @@ const Navbar = () => {
                 <Menu className="h-5 w-5 text-slate-700" />
               </button>
 
-              <Link to="/" className="flex items-center gap-3 group">
+              <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 group">
                 <div className="relative">
                   <div className="absolute inset-0 rounded-2xl bg-emerald-600 blur-xs opacity-30 group-hover:opacity-60 transition" />
                   <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-700 flex items-center justify-center shadow-sm">

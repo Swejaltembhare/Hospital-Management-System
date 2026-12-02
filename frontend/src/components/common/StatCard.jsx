@@ -40,34 +40,36 @@ const StatCard = ({
   return (
     <motion.div
       whileHover={{ y: -4, scale: 1.01 }}
-      className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 transition-all duration-200"
+      className="group bg-white rounded-xl p-4 sm:p-5 lg:p-6 shadow-sm hover:shadow-lg border border-gray-100 hover:border-teal-300 transition-all duration-300"
     >
       {/* Metric Content and Icon Display Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-medium text-gray-600">{title}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs sm:text-sm font-medium text-gray-600 group-hover:text-gray-900 transition-colors truncate">
+            {title}
+          </p>
+          <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1 tracking-tight">
             {typeof value === 'number' ? value.toLocaleString() : value}
           </p>
 
           {/* Trend Delta Indicator */}
           {trend !== 0 && (
-            <div className="flex items-center gap-1 mt-2">
-              <TrendIcon size={16} className={trendColors[trendDirection]} />
+            <div className="flex flex-wrap items-center gap-1 mt-2">
+              <TrendIcon size={15} className={`shrink-0 ${trendColors[trendDirection]}`} />
               <span
-                className={`text-sm font-medium ${trendColors[trendDirection]}`}
+                className={`text-xs sm:text-sm font-medium ${trendColors[trendDirection]}`}
               >
                 {Math.abs(trend)}%
               </span>
-              <span className="text-xs text-gray-500">vs last month</span>
+              <span className="text-[11px] sm:text-xs text-gray-500">vs last month</span>
             </div>
           )}
         </div>
 
         {/* Metric Icon Container */}
         {Icon && (
-          <div className={`p-3 rounded-xl ${iconBgColor}`}>
-            <Icon size={24} />
+          <div className={`p-2.5 sm:p-3 rounded-xl shrink-0 group-hover:scale-110 transition-transform duration-300 ${iconBgColor}`}>
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         )}
       </div>

@@ -523,24 +523,6 @@ const DoctorManagement = () => {
                 ))}
               </select>
             </div>
-            <div className="md:col-span-3 flex gap-2 sm:gap-3">
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => {
-                  setSearchTerm("");
-                  setDepartmentFilter("");
-                  if (searchInputRef.current) {
-                    searchInputRef.current.focus();
-                  }
-                }}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-200 text-xs sm:text-sm font-medium cursor-pointer"
-                aria-label="Clear all filters"
-              >
-                <FaTimes className="text-xs" />
-                Clear
-              </motion.button>
-            </div>
           </div>
         </motion.div>
 
