@@ -19,12 +19,12 @@ import analyticsRoutes from './routes/analyticsRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import exportRoutes from './routes/exportRoutes.js';
 import labTestRoutes from './routes/labTestRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 dotenv.config();
 
 const app = express();
 
-// Apply security headers and HTTP response compression
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -32,7 +32,6 @@ app.use(
 );
 app.use(compression());
 
-// Configure Cross-Origin Resource Sharing for API access
 app.use(
   cors({
     origin: [
@@ -48,7 +47,6 @@ app.use(
   })
 );
 
-// Apply rate limiting middleware to prevent API abuse and brute-force attacks
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 2000,
@@ -71,11 +69,8 @@ const authLimiter = rateLimit({
 
 app.use('/api', limiter);
 
-// Parse JSON and URL-encoded request payloads
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Mount application API router modules
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/patients', patientRoutes);
@@ -88,8 +83,8 @@ app.use('/api/export', exportRoutes);
 app.use('/api/admin/export', exportRoutes);
 app.use('/api/lab-tests', labTestRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
+app.use('/api/reviews', reviewRoutes);
 
-// System health status endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -100,7 +95,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Handle unmapped routes with 404 response
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -109,7 +103,6 @@ app.use((req, res) => {
   });
 });
 
-// Global application error handling middleware
 app.use((err, req, res, next) => {
   console.error('Global Error:', err);
   const status = err.status || 500;
@@ -121,7 +114,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Connect to MongoDB database instance
 const connectDB = async () => {
   try {
     if (!process.env.MONGO_URI) {
@@ -137,7 +129,6 @@ const connectDB = async () => {
   }
 };
 
-// Initialize database connection, sync initial admin, and launch Express server
 const startServer = async () => {
   try {
     await connectDB();

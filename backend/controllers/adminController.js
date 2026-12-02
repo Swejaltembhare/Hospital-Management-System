@@ -8,6 +8,7 @@ import { logUserActivity } from "../utils/authHelpers.js";
 import { logAudit } from "../middleware/auditLog.js";
 import SupportMessage from "../models/SupportMessage.js";
 import bcrypt from "bcryptjs";
+import AuditLog from "../models/AuditLog.js";
 
 // Reset password for doctor or patient account by admin
 export const resetUserPassword = async (req, res) => {
@@ -43,8 +44,7 @@ export const resetUserPassword = async (req, res) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
+    user.password = newPassword;
     await user.save();
 
     if (req.userId) {
@@ -59,7 +59,7 @@ export const resetUserPassword = async (req, res) => {
         "USER",
         user._id,
         user.fullName,
-        `Admin reset password for ${user.role}: ${user.fullName}`
+        `Admin reset password for ${user.role}: ${user.fullName}`,
       );
     }
 
@@ -140,7 +140,7 @@ export const getDoctorById = async (req, res) => {
 
     const doctor = await Doctor.findById(id).populate(
       "user",
-      "fullName email phoneNumber isActive"
+      "fullName email phoneNumber isActive",
     );
 
     if (!doctor) {
@@ -245,7 +245,7 @@ export const createDoctor = async (req, res) => {
           "DOCTOR",
           doctor._id,
           doctor.user?.fullName || fullName,
-          `New doctor registered: ${doctor.user?.fullName || fullName}`
+          `New doctor registered: ${doctor.user?.fullName || fullName}`,
         );
       } catch (auditErr) {
         console.warn("Doctor create audit skipped:", auditErr.message);
@@ -306,6 +306,14 @@ export const updateDoctor = async (req, res) => {
     if (fullName) userUpdate.fullName = fullName;
     if (email) userUpdate.email = email;
     if (phoneNumber) userUpdate.phoneNumber = phoneNumber;
+    if (req.body.password && req.body.password.trim()) {
+      const user = await User.findById(doctor.user).select("+password");
+
+      if (user) {
+        user.password = req.body.password;
+        await user.save();
+      }
+    }
 
     if (Object.keys(userUpdate).length > 0) {
       await User.findByIdAndUpdate(doctor.user, userUpdate, {
@@ -318,8 +326,10 @@ export const updateDoctor = async (req, res) => {
     if (department) doctorUpdate.department = department;
     if (specialization) doctorUpdate.specialization = specialization;
     if (qualification) doctorUpdate.qualification = qualification;
-    if (experience !== undefined) doctorUpdate.experience = parseInt(experience);
-    if (consultationFee !== undefined) doctorUpdate.consultationFee = parseInt(consultationFee);
+    if (experience !== undefined)
+      doctorUpdate.experience = parseInt(experience);
+    if (consultationFee !== undefined)
+      doctorUpdate.consultationFee = parseInt(consultationFee);
     if (isAvailable !== undefined) doctorUpdate.isAvailable = isAvailable;
     if (isVerified !== undefined) doctorUpdate.isVerified = isVerified;
     if (availableSlots || availability) {
@@ -343,7 +353,7 @@ export const updateDoctor = async (req, res) => {
         "DOCTOR",
         doctor._id,
         doctor.user?.fullName || "Doctor",
-        `Doctor updated: ${Object.keys(doctorUpdate).join(", ")}`
+        `Doctor updated: ${Object.keys(doctorUpdate).join(", ")}`,
       );
     }
 
@@ -387,7 +397,8 @@ export const deleteDoctor = async (req, res) => {
     if (hasAppointments) {
       return res.status(400).json({
         success: false,
-        message: "Cannot delete doctor with existing appointments. Archive instead.",
+        message:
+          "Cannot delete doctor with existing appointments. Archive instead.",
       });
     }
 
@@ -404,7 +415,7 @@ export const deleteDoctor = async (req, res) => {
         "DOCTOR",
         id,
         doctorName,
-        `Doctor deleted: ${doctorName}`
+        `Doctor deleted: ${doctorName}`,
       );
     }
 
@@ -513,7 +524,17 @@ export const getPatientById = async (req, res) => {
 // Create new patient record and associated user credentials
 export const createPatient = async (req, res) => {
   try {
-    const { fullName, email, phoneNumber, password, age, gender, bloodGroup, address, dateOfBirth } = req.body;
+    const {
+      fullName,
+      email,
+      phoneNumber,
+      password,
+      age,
+      gender,
+      bloodGroup,
+      address,
+      dateOfBirth,
+    } = req.body;
 
     if (!fullName || !email || !phoneNumber || !password) {
       return res.status(400).json({
@@ -550,15 +571,29 @@ export const createPatient = async (req, res) => {
       dateOfBirth: finalDob,
       gender: gender || "Male",
       bloodGroup: bloodGroup || "A+",
-      address: typeof address === "string" ? { street: address } : address || {},
+      address:
+        typeof address === "string" ? { street: address } : address || {},
     });
 
-    await patient.populate("user", "fullName email phoneNumber isActive createdAt");
+    await patient.populate(
+      "user",
+      "fullName email phoneNumber isActive createdAt",
+    );
 
     if (req.userId) {
       try {
-        await logUserActivity(req.userId, "CREATE_PATIENT", { patientId: patient._id, email });
-        await logAudit(req, "CREATE", "PATIENT", patient._id, fullName, `New patient registered: ${fullName}`);
+        await logUserActivity(req.userId, "CREATE_PATIENT", {
+          patientId: patient._id,
+          email,
+        });
+        await logAudit(
+          req,
+          "CREATE",
+          "PATIENT",
+          patient._id,
+          fullName,
+          `New patient registered: ${fullName}`,
+        );
       } catch (logErr) {
         console.warn("Audit log skipped:", logErr.message);
       }
@@ -595,7 +630,16 @@ export const createPatient = async (req, res) => {
 export const updatePatient = async (req, res) => {
   try {
     const { id } = req.params;
-    const { fullName, email, phoneNumber, age, gender, bloodGroup, address, status } = req.body;
+    const {
+      fullName,
+      email,
+      phoneNumber,
+      age,
+      gender,
+      bloodGroup,
+      address,
+      status,
+    } = req.body;
 
     const patient = await Patient.findById(id);
     if (!patient) {
@@ -621,7 +665,9 @@ export const updatePatient = async (req, res) => {
     const patientUpdate = {};
     if (gender) patientUpdate.gender = gender;
     if (bloodGroup) patientUpdate.bloodGroup = bloodGroup;
-    if (address) patientUpdate.address = typeof address === "string" ? { street: address } : address;
+    if (address)
+      patientUpdate.address =
+        typeof address === "string" ? { street: address } : address;
     if (age) {
       const birthYear = new Date().getFullYear() - parseInt(age);
       patientUpdate.dateOfBirth = new Date(birthYear, 0, 1);
@@ -634,7 +680,14 @@ export const updatePatient = async (req, res) => {
 
     if (req.userId) {
       await logUserActivity(req.userId, "UPDATE_PATIENT", { patientId: id });
-      await logAudit(req, "UPDATE", "PATIENT", id, fullName || "Patient", "Patient details updated");
+      await logAudit(
+        req,
+        "UPDATE",
+        "PATIENT",
+        id,
+        fullName || "Patient",
+        "Patient details updated",
+      );
     }
 
     return res.status(200).json({
@@ -678,7 +731,14 @@ export const deletePatient = async (req, res) => {
 
     if (req.userId) {
       await logUserActivity(req.userId, "DELETE_PATIENT", { patientId: id });
-      await logAudit(req, "DELETE", "PATIENT", id, "Patient", "Patient profile removed");
+      await logAudit(
+        req,
+        "DELETE",
+        "PATIENT",
+        id,
+        "Patient",
+        "Patient profile removed",
+      );
     }
 
     return res.status(200).json({
@@ -745,22 +805,47 @@ export const getDashboardStats = async (req, res) => {
   }
 };
 
-// Fetch recent activity audit logs for current admin
+// Fetch recent activity audit logs for admin dashboard
 export const getRecentActivity = async (req, res) => {
   try {
-    const { limit = 10 } = req.query;
+    const { limit = 10, type } = req.query;
 
-    const admin = await Admin.findOne({ user: req.userId });
-    if (!admin) {
-      return res.status(403).json({
-        success: false,
-        error: "Admin profile not found",
-      });
+    const filter = {};
+    if (type && type !== "all") {
+      const resourceMap = {
+        patient: "PATIENT",
+        doctor: "DOCTOR",
+        appointment: "APPOINTMENT",
+        prescription: "PRESCRIPTION",
+        message: "SUPPORT_MESSAGE",
+      };
+      if (resourceMap[type.toLowerCase()]) {
+        filter.resource = resourceMap[type.toLowerCase()];
+      }
     }
 
-    const activities = admin.activityLog
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, parseInt(limit));
+    const logs = await AuditLog.find(filter)
+      .sort({ timestamp: -1, createdAt: -1 })
+      .limit(parseInt(limit))
+      .lean();
+
+    const activities = logs.map((log) => {
+      let mappedType = (log.resource || "").toLowerCase();
+      if (log.action === "CANCEL") mappedType = "cancel";
+      else if (log.action === "COMPLETE") mappedType = "completed";
+      else if (log.resource === "SUPPORT_MESSAGE") mappedType = "message";
+
+      return {
+        _id: log._id,
+        type: mappedType,
+        action: log.action,
+        resource: log.resource,
+        description: log.details || log.resourceName || `${log.action} ${log.resource}`,
+        user: log.userName || "System",
+        status: log.action,
+        createdAt: log.timestamp || log.createdAt,
+      };
+    });
 
     res.json({
       success: true,
@@ -869,7 +954,7 @@ export const updateAppointmentStatus = async (req, res) => {
     const appointment = await Appointment.findByIdAndUpdate(
       req.params.id,
       { status },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     if (!appointment) {
@@ -890,7 +975,7 @@ export const updateAppointmentStatus = async (req, res) => {
       "APPOINTMENT",
       appointment._id,
       `Appointment ${status}`,
-      `Appointment status updated to ${status}`
+      `Appointment status updated to ${status}`,
     );
 
     res.json({
@@ -999,7 +1084,7 @@ export const updateSettings = async (req, res) => {
       "SETTINGS",
       "system",
       "System Settings",
-      `Settings updated: ${Object.keys(req.body).join(", ")}`
+      `Settings updated: ${Object.keys(req.body).join(", ")}`,
     );
 
     res.json({
@@ -1057,7 +1142,7 @@ export const getSupportMessages = async (req, res) => {
 export const getSupportMessageById = async (req, res) => {
   try {
     const supportMessage = await SupportMessage.findById(
-      req.params.id
+      req.params.id,
     ).populate("user", "fullName email phoneNumber");
 
     if (!supportMessage) {
@@ -1096,7 +1181,7 @@ export const updateSupportMessageStatus = async (req, res) => {
     const supportMessage = await SupportMessage.findByIdAndUpdate(
       req.params.id,
       { status },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     ).populate("user", "fullName email phoneNumber");
 
     if (!supportMessage) {
@@ -1117,7 +1202,7 @@ export const updateSupportMessageStatus = async (req, res) => {
       "SUPPORT_MESSAGE",
       supportMessage._id,
       supportMessage.subject,
-      `Support message status updated to ${status}`
+      `Support message status updated to ${status}`,
     );
 
     return res.json({
@@ -1138,7 +1223,7 @@ export const updateSupportMessageStatus = async (req, res) => {
 export const getAdminNotifications = async (req, res) => {
   try {
     const openSupportMessages = await SupportMessage.find({
-      status: { $regex: /^(open|pending)$/i },
+      status: { $in: ["open", "in-progress"] },
     })
       .populate("user", "fullName email")
       .sort({ createdAt: -1 })
@@ -1156,7 +1241,7 @@ export const getAdminNotifications = async (req, res) => {
           ? "emergency"
           : "patient",
         createdAt: msg.createdAt,
-        read: (msg.status || "").toLowerCase() === "resolved",
+        read: Boolean(msg.isRead),
         link: "/admin/support",
       };
     });
@@ -1194,22 +1279,33 @@ export const markNotificationAsRead = async (req, res) => {
 };
 
 // Mark all pending support notifications as resolved
+
 export const markAllNotificationsAsRead = async (req, res) => {
   try {
     await SupportMessage.updateMany(
-      { status: { $regex: /^(open|pending)$/i } },
-      { $set: { status: "RESOLVED" } }
+      {
+        status: { $in: ["open", "in-progress"] },
+        isRead: { $ne: true },
+      },
+      {
+        $set: { isRead: true },
+      }
     );
-    return res
-      .status(200)
-      .json({ success: true, message: "All notifications marked as read" });
+
+    return res.status(200).json({
+      success: true,
+      message: "All notifications marked as read",
+    });
   } catch (error) {
     console.error("Mark all read error:", error);
-    return res
-      .status(500)
-      .json({ success: false, error: "Failed to mark all as read" });
+
+    return res.status(500).json({
+      success: false,
+      error: "Failed to mark all as read",
+    });
   }
 };
+
 
 // Delete support message ticket permanently
 export const deleteSupportMessage = async (req, res) => {
@@ -1259,8 +1355,8 @@ export const getAllInvoices = async (req, res) => {
         app.status === "completed"
           ? "Paid"
           : app.status === "cancelled"
-          ? "Cancelled"
-          : "Pending";
+            ? "Cancelled"
+            : "Pending";
 
       return {
         _id: app._id,
@@ -1328,7 +1424,9 @@ export const updateInvoiceStatus = async (req, res) => {
       await app.save();
     } else {
       manualInvoices = manualInvoices.map((inv) =>
-        inv._id === id ? { ...inv, paymentStatus: "Paid", status: "Paid" } : inv
+        inv._id === id
+          ? { ...inv, paymentStatus: "Paid", status: "Paid" }
+          : inv,
       );
     }
 
@@ -1367,8 +1465,7 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    adminUser.password = await bcrypt.hash(newPassword, salt);
+    adminUser.password = newPassword;
     await adminUser.save();
 
     return res.status(200).json({

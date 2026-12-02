@@ -1,11 +1,6 @@
-// middleware/auth.js
-
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
-// ==========================================
-// AUTHENTICATE USER
-// ==========================================
 export const authenticate = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -38,14 +33,7 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    // ==========================================
-    // VERIFY TOKEN
-    // ==========================================
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    console.log("Decoded JWT:", decoded);
-
-    // Support userId / id / _id
     const userId =
       decoded.userId ||
       decoded.id ||
@@ -59,9 +47,6 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    // ==========================================
-    // FIND USER
-    // ==========================================
     const user = await User.findById(userId).select("-password");
 
     if (!user) {
@@ -74,9 +59,6 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    // ==========================================
-    // CHECK ACTIVE STATUS
-    // ==========================================
     if (user.isActive === false) {
       return res.status(403).json({
         success: false,
@@ -85,26 +67,14 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    // ==========================================
-    // ATTACH USER TO REQUEST
-    // ==========================================
     req.user = user;
     req.userId = user._id;
     req.userRole = user.role;
-
-    console.log("Authenticated user:", {
-      id: user._id,
-      email: user.email,
-      role: user.role,
-    });
 
     next();
 
   } catch (error) {
 
-    // ==========================================
-    // TOKEN EXPIRED
-    // ==========================================
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({
         success: false,
@@ -113,9 +83,6 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    // ==========================================
-    // INVALID TOKEN
-    // ==========================================
     if (error.name === "JsonWebTokenError") {
       console.error("JWT verification failed:", error.message);
 

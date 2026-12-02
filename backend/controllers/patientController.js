@@ -4,7 +4,11 @@ import Appointment from "../models/Appointment.js";
 import User from "../models/User.js";
 import SupportMessage from "../models/SupportMessage.js";
 import { logUserActivity } from "../utils/authHelpers.js";
-import { logAudit } from '../middleware/auditLog.js';
+import { logAudit } from "../middleware/auditLog.js";
+import mongoose from "mongoose";
+import Review from "../models/Review.js";
+import dns from "node:dns/promises";
+import nodemailer from "nodemailer";
 
 // Retrieve profile record for currently authenticated patient
 export const getProfile = async (req, res) => {
@@ -15,7 +19,9 @@ export const getProfile = async (req, res) => {
       .populate("medicalHistory.doctor", "specialization department");
 
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     res.json({ success: true, patient });
@@ -41,21 +47,23 @@ export const updateProfile = async (req, res) => {
     const patient = await Patient.findOneAndUpdate(
       { user: userId },
       updateData,
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     ).populate("user", "fullName email phoneNumber profilePhoto");
 
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     await logUserActivity(userId, "UPDATE_PATIENT_PROFILE");
     await logAudit(
       req,
-      'UPDATE',
-      'PATIENT',
+      "UPDATE",
+      "PATIENT",
       patient._id,
-      patient.user?.fullName || 'Patient',
-      `Patient profile updated`
+      patient.user?.fullName || "Patient",
+      `Patient profile updated`,
     );
 
     res.json({
@@ -83,14 +91,21 @@ export const bookAppointment = async (req, res) => {
       notes,
     } = req.body;
 
-    const patient = await Patient.findOne({ user: userId }).populate('user', 'fullName');
+    const patient = await Patient.findOne({ user: userId }).populate(
+      "user",
+      "fullName",
+    );
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
-      return res.status(404).json({ success: false, error: "Doctor not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Doctor not found" });
     }
 
     const startDate = new Date(date);
@@ -106,7 +121,9 @@ export const bookAppointment = async (req, res) => {
     });
 
     if (existingAppointment) {
-      return res.status(400).json({ success: false, error: "Time slot is already booked" });
+      return res
+        .status(400)
+        .json({ success: false, error: "Time slot is already booked" });
     }
 
     const appointment = new Appointment({
@@ -116,7 +133,10 @@ export const bookAppointment = async (req, res) => {
       consultationFee: doctor.consultationFee,
       date: new Date(date),
       timeSlot,
-      appointmentType: appointmentType || "In-Person",
+      appointmentType:
+        appointmentType === "physical"
+          ? "In-Person"
+          : appointmentType || "In-Person",
       reason,
       symptoms,
       notes,
@@ -125,14 +145,18 @@ export const bookAppointment = async (req, res) => {
 
     await appointment.save();
 
-    await logUserActivity(userId, "BOOK_APPOINTMENT", { doctorId, date, timeSlot });
+    await logUserActivity(userId, "BOOK_APPOINTMENT", {
+      doctorId,
+      date,
+      timeSlot,
+    });
     await logAudit(
       req,
-      'BOOK',
-      'APPOINTMENT',
+      "BOOK",
+      "APPOINTMENT",
       appointment._id,
-      `${patient.user?.fullName || 'Patient'} booked appointment`,
-      `Appointment booked for ${new Date(date).toLocaleDateString()} at ${timeSlot}`
+      `${patient.user?.fullName || "Patient"} booked appointment`,
+      `Appointment booked for ${new Date(date).toLocaleDateString()} at ${timeSlot}`,
     );
 
     res.status(201).json({
@@ -142,11 +166,13 @@ export const bookAppointment = async (req, res) => {
     });
   } catch (error) {
     console.error("Book appointment error:", error);
-    res.status(500).json({ success: false, error: "Failed to book appointment" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to book appointment" });
   }
 };
 
-// Fetch paginated list of appointments for logged-in patient
+// Fetch paginated list of appointments with linked review states for logged-in patient
 export const getMyAppointments = async (req, res) => {
   try {
     const userId = req.user?._id || req.user?.id || req.userId;
@@ -154,7 +180,9 @@ export const getMyAppointments = async (req, res) => {
 
     const patient = await Patient.findOne({ user: userId });
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     const filter = { patient: patient._id };
@@ -162,11 +190,13 @@ export const getMyAppointments = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const [appointments, total] = await Promise.all([
+    // Fetch appointments & patient's reviews in parallel
+    const [rawAppointments, total, reviews] = await Promise.all([
       Appointment.find(filter)
         .populate({
           path: "doctor",
-          select: "specialization department consultationFee averageRating experience user",
+          select:
+            "specialization department consultationFee averageRating experience user",
           populate: {
             path: "user",
             select: "fullName email phoneNumber profilePhoto",
@@ -174,9 +204,35 @@ export const getMyAppointments = async (req, res) => {
         })
         .skip(skip)
         .limit(parseInt(limit))
-        .sort({ date: -1 }),
+        .sort({ date: -1 })
+        .lean(),
       Appointment.countDocuments(filter),
+      Review.find({ patient: patient._id }).lean(),
     ]);
+
+    // Attach submitted review data & status flag directly to appointments
+    const appointments = rawAppointments.map((apt) => {
+      const existingReview = reviews.find(
+        (rev) =>
+          rev.appointment && rev.appointment.toString() === apt._id.toString(),
+      );
+
+      if (existingReview) {
+        return {
+          ...apt,
+          isReviewed: true,
+          review: existingReview.comment,
+          comment: existingReview.comment,
+          feedback: existingReview.comment,
+          rating: existingReview.rating || apt.rating,
+        };
+      }
+
+      return {
+        ...apt,
+        isReviewed: false,
+      };
+    });
 
     res.json({
       success: true,
@@ -190,7 +246,9 @@ export const getMyAppointments = async (req, res) => {
     });
   } catch (error) {
     console.error("Get appointments error:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch appointments" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to fetch appointments" });
   }
 };
 
@@ -206,7 +264,9 @@ export const getAppointmentById = async (req, res) => {
       .populate("patient", "dateOfBirth gender bloodGroup");
 
     if (!appointment) {
-      return res.status(404).json({ success: false, error: "Appointment not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Appointment not found" });
     }
 
     const patient = await Patient.findOne({ user: userId });
@@ -217,7 +277,9 @@ export const getAppointmentById = async (req, res) => {
     res.json({ success: true, appointment });
   } catch (error) {
     console.error("Get appointment error:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch appointment" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to fetch appointment" });
   }
 };
 
@@ -229,7 +291,9 @@ export const cancelAppointment = async (req, res) => {
 
     const appointment = await Appointment.findById(id);
     if (!appointment) {
-      return res.status(404).json({ success: false, error: "Appointment not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Appointment not found" });
     }
 
     const patient = await Patient.findOne({ user: userId });
@@ -237,15 +301,27 @@ export const cancelAppointment = async (req, res) => {
       return res.status(403).json({ success: false, error: "Access denied" });
     }
 
-    if (appointment.status === "completed" || appointment.status === "cancelled") {
-      return res.status(400).json({ success: false, error: "Cannot cancel this appointment" });
+    if (
+      appointment.status === "completed" ||
+      appointment.status === "cancelled"
+    ) {
+      return res
+        .status(400)
+        .json({ success: false, error: "Cannot cancel this appointment" });
     }
 
     appointment.status = "cancelled";
     await appointment.save();
 
     await logUserActivity(userId, "CANCEL_APPOINTMENT", { appointmentId: id });
-    await logAudit(req, 'CANCEL', 'APPOINTMENT', appointment._id, `Appointment cancelled`, `Appointment cancelled`);
+    await logAudit(
+      req,
+      "CANCEL",
+      "APPOINTMENT",
+      appointment._id,
+      `Appointment cancelled`,
+      `Appointment cancelled`,
+    );
 
     res.json({
       success: true,
@@ -254,11 +330,13 @@ export const cancelAppointment = async (req, res) => {
     });
   } catch (error) {
     console.error("Cancel appointment error:", error);
-    res.status(500).json({ success: false, error: "Failed to cancel appointment" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to cancel appointment" });
   }
 };
 
-// Submit feedback rating for completed appointment consultation
+// Submit one-time feedback rating for completed appointment consultation
 export const rateAppointment = async (req, res) => {
   try {
     const userId = req.user?._id || req.user?.id || req.userId;
@@ -267,17 +345,23 @@ export const rateAppointment = async (req, res) => {
 
     const ratingNum = Number(rating);
     if (!ratingNum || ratingNum < 1 || ratingNum > 5) {
-      return res.status(400).json({ success: false, error: "Rating must be between 1 and 5" });
+      return res
+        .status(400)
+        .json({ success: false, error: "Rating must be between 1 and 5" });
     }
 
     const patient = await Patient.findOne({ user: userId });
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     const appointment = await Appointment.findById(id);
     if (!appointment) {
-      return res.status(404).json({ success: false, error: "Appointment not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Appointment not found" });
     }
 
     if (appointment.patient.toString() !== patient._id.toString()) {
@@ -285,7 +369,18 @@ export const rateAppointment = async (req, res) => {
     }
 
     if (appointment.status !== "completed") {
-      return res.status(400).json({ success: false, error: "Only completed appointments can be rated" });
+      return res.status(400).json({
+        success: false,
+        error: "Only completed appointments can be rated",
+      });
+    }
+
+    // Lock rating once submitted
+    if (appointment.rating && Number(appointment.rating) > 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Rating has already been submitted and cannot be changed",
+      });
     }
 
     appointment.rating = ratingNum;
@@ -298,7 +393,7 @@ export const rateAppointment = async (req, res) => {
       }
 
       const existingIndex = doctor.ratings.findIndex(
-        (r) => r.patient && r.patient.toString() === patient._id.toString()
+        (r) => r.patient && r.patient.toString() === patient._id.toString(),
       );
 
       if (existingIndex > -1) {
@@ -315,7 +410,10 @@ export const rateAppointment = async (req, res) => {
       await doctor.save();
     }
 
-    await logUserActivity(userId, "RATE_DOCTOR", { appointmentId: id, rating: ratingNum });
+    await logUserActivity(userId, "RATE_DOCTOR", {
+      appointmentId: id,
+      rating: ratingNum,
+    });
 
     res.json({
       success: true,
@@ -338,7 +436,9 @@ export const getMedicalHistory = async (req, res) => {
       .populate("medicalHistory.doctor.user", "fullName");
 
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient not found" });
     }
 
     res.json({
@@ -347,7 +447,9 @@ export const getMedicalHistory = async (req, res) => {
     });
   } catch (error) {
     console.error("Get medical history error:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch medical history" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to fetch medical history" });
   }
 };
 
@@ -355,11 +457,14 @@ export const getMedicalHistory = async (req, res) => {
 export const addMedicalHistory = async (req, res) => {
   try {
     const userId = req.user?._id || req.user?.id || req.userId;
-    const { condition, diagnosedDate, treatment, doctorId, status, notes } = req.body;
+    const { condition, diagnosedDate, treatment, doctorId, status, notes } =
+      req.body;
 
     const patient = await Patient.findOne({ user: userId });
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient profile not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient profile not found" });
     }
 
     patient.medicalHistory.push({
@@ -374,7 +479,14 @@ export const addMedicalHistory = async (req, res) => {
     await patient.save();
 
     await logUserActivity(userId, "ADD_MEDICAL_HISTORY", { condition });
-    await logAudit(req, 'CREATE', 'MEDICAL_RECORD', patient._id, `Medical history added`, `Condition: ${condition}`);
+    await logAudit(
+      req,
+      "CREATE",
+      "MEDICAL_RECORD",
+      patient._id,
+      `Medical history added`,
+      `Condition: ${condition}`,
+    );
 
     res.status(201).json({
       success: true,
@@ -383,29 +495,56 @@ export const addMedicalHistory = async (req, res) => {
     });
   } catch (error) {
     console.error("Add medical history error:", error);
-    res.status(500).json({ success: false, error: "Failed to add medical history" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to add medical history" });
   }
 };
 
-// Query list of verified available doctors with department filter
+// Query list of verified available doctors with guaranteed user profile fallback
 export const getAvailableDoctors = async (req, res) => {
   try {
-    const { department, specialization, page = 1, limit = 10 } = req.query;
+    const { department, specialization, page = 1, limit = 50 } = req.query;
 
     const filter = { isAvailable: true, isVerified: true };
     if (department) filter.department = department;
-    if (specialization) filter.specialization = { $regex: specialization, $options: "i" };
+    if (specialization)
+      filter.specialization = { $regex: specialization, $options: "i" };
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const [doctors, total] = await Promise.all([
+    const [rawDoctors, total] = await Promise.all([
       Doctor.find(filter)
-        .populate("user", "fullName email phoneNumber profilePhoto")
+        .populate("user", "fullName name email phoneNumber profilePhoto")
         .skip(skip)
         .limit(parseInt(limit))
-        .sort({ averageRating: -1 }),
+        .sort({ averageRating: -1 })
+        .lean(),
       Doctor.countDocuments(filter),
     ]);
+
+    // Ensure doctor.user always resolves cleanly even if legacy/direct fields exist
+    const doctors = rawDoctors.map((doc) => {
+      const userObj = doc.user && typeof doc.user === "object" ? doc.user : {};
+      const resolvedName =
+        userObj.fullName ||
+        userObj.name ||
+        doc.fullName ||
+        doc.name ||
+        "Specialist";
+      const resolvedEmail = userObj.email || doc.email || "";
+      const resolvedPhone = userObj.phoneNumber || doc.phoneNumber || "";
+
+      return {
+        ...doc,
+        user: {
+          ...userObj,
+          fullName: resolvedName,
+          email: resolvedEmail,
+          phoneNumber: resolvedPhone,
+        },
+      };
+    });
 
     res.json({
       success: true,
@@ -433,13 +572,17 @@ export const getDoctorDetails = async (req, res) => {
       .populate("ratings.patient", "fullName");
 
     if (!doctor) {
-      return res.status(404).json({ success: false, error: "Doctor not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Doctor not found" });
     }
 
     res.json({ success: true, doctor });
   } catch (error) {
     console.error("Get doctor details error:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch doctor details" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to fetch doctor details" });
   }
 };
 
@@ -449,13 +592,15 @@ export const getMedications = async (req, res) => {
     const userId = req.user?._id || req.user?.id || req.userId;
     const patient = await Patient.findOne({ user: userId });
     if (!patient) {
-      return res.status(404).json({ success: false, error: "Patient not found" });
+      return res
+        .status(404)
+        .json({ success: false, error: "Patient not found" });
     }
 
     const appointments = await Appointment.find({
       patient: patient._id,
       status: { $in: ["confirmed", "completed"] },
-      prescription: { $exists: true, $ne: null }
+      prescription: { $exists: true, $ne: null },
     })
       .sort({ date: -1, createdAt: -1 })
       .limit(20);
@@ -468,7 +613,9 @@ export const getMedications = async (req, res) => {
 
       if (Array.isArray(prescription.medications)) {
         prescription.medications.forEach((med, index) => {
-          const times = Array.isArray(med.times) ? med.times : getMedicationTimes(med.frequency);
+          const times = Array.isArray(med.times)
+            ? med.times
+            : getMedicationTimes(med.frequency);
 
           medications.push({
             _id: `${appointment._id}-${index}`,
@@ -482,7 +629,7 @@ export const getMedications = async (req, res) => {
             totalDoses: times.length,
             progress: 0,
             appointmentId: appointment._id,
-            prescribedDate: appointment.date
+            prescribedDate: appointment.date,
           });
         });
       }
@@ -491,7 +638,9 @@ export const getMedications = async (req, res) => {
     res.json({ success: true, medications });
   } catch (error) {
     console.error("Get medications error:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch medications" });
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to fetch medications" });
   }
 };
 
@@ -499,7 +648,11 @@ export const getMedications = async (req, res) => {
 const getMedicationTimes = (frequency = "") => {
   const value = frequency.toLowerCase();
 
-  if (value.includes("three") || value.includes("3") || value.includes("thrice")) {
+  if (
+    value.includes("three") ||
+    value.includes("3") ||
+    value.includes("thrice")
+  ) {
     return ["Morning", "Afternoon", "Night"];
   }
 
@@ -515,7 +668,9 @@ export const getHealthMetrics = async (req, res) => {
   try {
     res.json({ success: true, metrics: [] });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to fetch health metrics' });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch health metrics" });
   }
 };
 
@@ -524,55 +679,302 @@ export const getEmergencyContacts = async (req, res) => {
   try {
     res.json({ success: true, contacts: [] });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to fetch emergency contacts' });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch emergency contacts" });
   }
 };
 
-// Create support ticket and forward to system administration desk
+// Helper: Check if email syntax is valid AND domain actually has MX mail servers
+const verifyRealEmail = async (email) => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+  if (!emailRegex.test(email)) return false;
+
+  const domain = email.split("@")[1];
+  try {
+    const mxRecords = await dns.resolveMx(domain);
+    return Array.isArray(mxRecords) && mxRecords.length > 0;
+  } catch (err) {
+    return false;
+  }
+};
+
+// Create support ticket, save to DB, and forward email to admin
 export const sendSupportMessage = async (req, res) => {
   try {
     const userId = req.user?._id || req.user?.id || req.userId;
     const { subject, message, email } = req.body;
 
-    if (!subject?.trim() || !message?.trim()) {
-      return res.status(400).json({ success: false, error: "Subject and message are required" });
+    if (!subject?.trim() || !message?.trim() || !email?.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: "Subject, message, and email are required.",
+      });
     }
 
-    const user = await User.findById(userId);
-    const userEmail = email || user?.email || "patient@medicare.com";
+    const cleanEmail = email.trim().toLowerCase();
 
+    // 1. Real Email Verification (Checks domain MX records)
+    const isRealEmail = await verifyRealEmail(cleanEmail);
+    if (!isRealEmail) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid email address! This email domain does not exist.",
+      });
+    }
+
+    // 2. Fetch Credentials from .env
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const smtpUser = process.env.SMTP_USER || adminEmail;
+    const smtpPass = (process.env.SMTP_PASS || "").replace(/\s+/g, "");
+
+    if (!adminEmail || !smtpPass) {
+      console.error("Missing ADMIN_EMAIL or SMTP_PASS in .env");
+      return res.status(500).json({
+        success: false,
+        error: "Server email configuration is incomplete.",
+      });
+    }
+
+    // 3. Save Support Ticket in MongoDB
+    const user = userId ? await User.findById(userId) : null;
     const supportMessage = await SupportMessage.create({
       user: userId,
-      email: userEmail,
+      email: cleanEmail,
       subject: subject.trim(),
       message: message.trim(),
       status: "open",
     });
 
-    await logUserActivity(userId, "SUPPORT_MESSAGE", {
-      supportMessageId: supportMessage._id,
-      subject: subject.trim(),
+    // 4. Send Email Directly to Admin via Nodemailer
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
     });
 
-    await logAudit(
-      req,
-      'CREATE',
-      'SUPPORT_MESSAGE',
-      supportMessage._id,
-      user?.fullName || 'Patient',
-      `Support message created: ${subject.trim()}`
-    );
+    await transporter.sendMail({
+      from: `"MediCare Support" <${smtpUser}>`,
+      to: adminEmail,
+      replyTo: cleanEmail,
+      subject: `Support Ticket: ${subject.trim()}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+          <div style="background-color: #047857; color: #ffffff; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px;">
+            <h2 style="margin: 0; font-size: 18px;">New Patient Support Ticket</h2>
+            <p style="margin: 4px 0 0; font-size: 12px; color: #d1fae5;">MediCare Hospital Management System</p>
+          </div>
+          
+          <p style="margin: 8px 0; font-size: 14px; color: #334155;">
+            <strong>Patient Name:</strong> ${user?.fullName || "Registered Patient"}
+          </p>
+          <p style="margin: 8px 0; font-size: 14px; color: #334155;">
+            <strong>From Patient Email:</strong> 
+            <a href="mailto:${cleanEmail}" style="color: #047857; text-decoration: none;">${cleanEmail}</a>
+          </p>
+          <p style="margin: 8px 0; font-size: 14px; color: #334155;">
+            <strong>Subject:</strong> ${subject.trim()}
+          </p>
+          
+          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+          
+          <p style="margin: 0 0 8px; font-size: 13px; font-weight: bold; color: #475569; text-transform: uppercase;">Message Details:</p>
+          <div style="background: #f8fafc; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; color: #1e293b; line-height: 1.6; white-space: pre-wrap;">${message.trim()}</div>
+          
+          <p style="margin-top: 20px; font-size: 11px; color: #94a3b8;">
+            Tip: Click "Reply" in your email client to respond directly to the patient.
+          </p>
+        </div>
+      `,
+    });
+
+    // 5. Log Activity & Audit
+    if (userId) {
+      await logUserActivity(userId, "SUPPORT_MESSAGE", {
+        supportMessageId: supportMessage._id,
+        subject: subject.trim(),
+      });
+
+      await logAudit(
+        req,
+        "CREATE",
+        "SUPPORT_MESSAGE",
+        supportMessage._id,
+        user?.fullName || "Patient",
+        `Support message created & emailed: ${subject.trim()}`,
+      );
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Support ticket created successfully",
+      message: "Support ticket sent to admin successfully!",
       supportMessage,
     });
   } catch (error) {
     console.error("Send support message error:", error);
     return res.status(500).json({
       success: false,
-      error: "Failed to submit support message",
+      error: "Failed to submit support message. Please try again later.",
+      details: error.message,
+    });
+  }
+};
+
+// GET: Logged-in patient's review
+export const getMyReview = async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id || req.userId;
+
+    const patient = await Patient.findOne({ user: userId });
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient profile not found",
+      });
+    }
+
+    const review = await Review.findOne({ patient: patient._id })
+      .populate("doctor", "name specialization")
+      .populate("appointment", "date");
+
+    return res.status(200).json({
+      success: true,
+      review,
+    });
+  } catch (error) {
+    console.error("Get review error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch review",
+    });
+  }
+};
+
+// PUT: Submit one-time review per appointment (Locked once submitted)
+export const saveOrUpdateReview = async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id || req.userId;
+    const { appointmentId, rating, comment } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(appointmentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid appointment is required",
+      });
+    }
+
+    if (
+      !Number.isInteger(Number(rating)) ||
+      Number(rating) < 1 ||
+      Number(rating) > 5
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Rating must be between 1 and 5",
+      });
+    }
+
+    if (!comment || !comment.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Review comment is required",
+      });
+    }
+
+    const patient = await Patient.findOne({ user: userId });
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient profile not found",
+      });
+    }
+
+    const appointment = await Appointment.findOne({
+      _id: appointmentId,
+      patient: patient._id,
+      status: "completed",
+    });
+
+    if (!appointment) {
+      return res.status(403).json({
+        success: false,
+        message: "Review allowed only for your completed appointments",
+      });
+    }
+
+    // Strict One-Time Lock: Prevent modifying an already submitted review
+    const existingReview = await Review.findOne({
+      patient: patient._id,
+      appointment: appointment._id,
+    });
+
+    if (existingReview) {
+      return res.status(400).json({
+        success: false,
+        message: "Review has already been submitted and cannot be modified",
+      });
+    }
+
+    const review = await Review.create({
+      patient: patient._id,
+      appointment: appointment._id,
+      doctor: appointment.doctor,
+      rating: Number(rating),
+      comment: comment.trim(),
+    });
+
+    // Also sync rating onto appointment record
+    appointment.rating = Number(rating);
+    await appointment.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Review submitted successfully",
+      review,
+    });
+  } catch (error) {
+    console.error("Save review error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to save review",
+    });
+  }
+};
+
+// GET: All public hospital reviews
+export const getAllReviews = async (req, res) => {
+  try {
+    const reviews = await Review.find()
+      .populate({
+        path: "patient",
+        populate: {
+          path: "user",
+          select: "fullName name firstName lastName",
+        },
+      })
+      .populate({
+        path: "doctor",
+        select: "specialization department user",
+        populate: {
+          path: "user",
+          select: "fullName name",
+        },
+      })
+      .sort({ updatedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      reviews,
+    });
+  } catch (error) {
+    console.error("Get all reviews error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch reviews",
       details: error.message,
     });
   }

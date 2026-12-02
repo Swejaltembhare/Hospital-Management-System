@@ -30,6 +30,10 @@ const supportMessageSchema = new mongoose.Schema(
       enum: ["open", "in-progress", "resolved"],
       default: "open",
     },
+    isRead: {
+      type: Boolean,
+      default: false,
+    },
     response: {
       type: String,
       trim: true,
@@ -45,7 +49,7 @@ const supportMessageSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Add database indexes for efficient admin helpdesk filter operations
@@ -53,9 +57,6 @@ supportMessageSchema.index({ user: 1 });
 supportMessageSchema.index({ status: 1 });
 supportMessageSchema.index({ createdAt: -1 });
 
-const SupportMessage = mongoose.model(
-  "SupportMessage",
-  supportMessageSchema
-);
+const SupportMessage = mongoose.model("SupportMessage", supportMessageSchema);
 
 export default SupportMessage;

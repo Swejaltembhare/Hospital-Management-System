@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Admin from '../models/Admin.js';
 
-// Generate JSON Web Token for authenticated user sessions
 export const generateToken = (userId) => {
   return jwt.sign(
     { userId },
@@ -12,17 +11,14 @@ export const generateToken = (userId) => {
   );
 };
 
-// Hash raw password string with standard salt rounds
 export const hashPassword = async (password) => {
   return await bcrypt.hash(password, 10);
 };
 
-// Compare raw password against hashed password string
 export const comparePassword = async (password, hashedPassword) => {
   return await bcrypt.compare(password, hashedPassword);
 };
 
-// Synchronize default system administrator user account during startup
 export const setupInitialAdmin = async () => {
   try {
     const targetEmail = process.env.ADMIN_EMAIL || "swejaltembhare044@gmail.com";
@@ -82,7 +78,6 @@ export const setupInitialAdmin = async () => {
   }
 };
 
-// Verify administrative user role permissions for system operations
 export const hasPermission = async (userId, requiredPermission) => {
   try {
     const user = await User.findById(userId);
@@ -98,7 +93,6 @@ export const hasPermission = async (userId, requiredPermission) => {
   }
 };
 
-// Record user activity event in user profile activity history
 export const logUserActivity = async (userId, action, details = {}) => {
   try {
     await User.findByIdAndUpdate(userId, {
